@@ -80,8 +80,11 @@ def test_history_process_01():
     
     flux_per_cell = ci.history_boundary_flux(x_history,y_history,delta_y,n_grid_cells,1.)
 
-    print(flux_per_cell)
+    expected = np.cos(np.array([np.pi/6, np.pi/3, np.pi/4, np.pi/6]))
 
+    
+    assert np.allclose(flux_per_cell,expected), "Flux does not match expected"
+    
     #x_history = np.array([[]])
     #y_history = np.array([[0,.3]])
     
