@@ -81,7 +81,7 @@ void* add_segment(void* arg_ptr) {
         double y1 = a->y_h_p[i+1];
 
 
-        local += std::sqrt((x1-x0)*(x1-x0)+(y1-y0)*(y1-y0));
+        local += (x1-x0)*(x1-x0)+(y1-y0)*(y1-y0);
     }
     *(a->length) = local;
     return nullptr;
