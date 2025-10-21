@@ -55,7 +55,6 @@ def test_history_process_01():
     length = .5
 
     x0 = .8
-    
 
     x_history = np.array([[x0,x0,x0,x0],
                       [x0+length*np.sqrt(3)/2,
@@ -77,12 +76,10 @@ def test_history_process_01():
 
     delta_y = 2./(n_grid_cells)
 
-    
     flux_per_cell = ci.history_boundary_flux(x_history,y_history,delta_y,n_grid_cells,1.)
 
     expected = np.cos(np.array([np.pi/6, np.pi/3, np.pi/4, np.pi/6]))
 
-    
     assert np.allclose(flux_per_cell,expected), "Flux does not match expected"
     
     #x_history = np.array([[]])
@@ -106,6 +103,95 @@ def test_history_process_01():
     plt.show()
 
 
+def test_history_process_02():
+
+    length = .5
+
+    x0 = .8
+
+    x_history = np.array([[x0,x0,x0,x0,x0,x0,x0,x0],
+                      [x0+length*np.sqrt(3)/2,
+                       x0+length/np.sqrt(2.),
+                       x0+length*1./2,
+                       x0+length*np.sqrt(3)/2,
+                       x0+length*np.sqrt(3)/2,
+                       x0+length/np.sqrt(2.),
+                       x0+length*1./2,
+                       x0+length*np.sqrt(3)/2]])
+    
+    y0 = [.5,0.,-.5,-1,1,.5,0.,-.5]
+    
+    y_history = np.array([y0,
+                      [y0[0]+length*1./2.,
+                       y0[1]+length/np.sqrt(2.),
+                       y0[2]+length*np.sqrt(3)/2.,
+                       y0[3]+length*1./2.,
+                       y0[4]-length*1./2.,
+                       y0[5]-length/np.sqrt(2.),
+                       y0[6]-length*np.sqrt(3)/2.,
+                       y0[7]-length*1./2.]])
+    
+    n_grid_points = 5
+
+    n_grid_cells = n_grid_points - 1
+
+    delta_y = 2./(n_grid_cells)
+
+    
+    flux_per_cell = ci.history_boundary_flux(x_history,y_history,delta_y,n_grid_cells,1.)
+
+    expected = 2.*np.cos(np.array([np.pi/6, np.pi/3, np.pi/4, np.pi/6]))
+
+    assert np.allclose(flux_per_cell,expected), "Flux does not match expected"
+    
+    fig, ax = plt.subplots()
+
+    rect = patches.Rectangle((-1, -1), 2, 2, linewidth=2, edgecolor='C2', facecolor='none')
+
+    ax.plot(x_history, y_history, '-oC0')
+    
+    ax.set_aspect('equal', 'box')
+    ax.add_patch(rect)
+    ax.grid()
+    ax.set_xticks([-1,-.5,0,.5,1])
+    ax.set_yticks([-1,-.5,0,.5,1])
+
+    plt.show()
+
+
+def test_history_circles_00():
+
+    data = np.load("hisotories_3x4.npz")
+    x_history = data['x_history']
+    y_history = data['y_history']
+
+    n_grid_cells = 2**7
+
+    delta_y = 2./(n_grid_cells)
+
+    x_section = 0.
+
+    ci.history_circle_intersection(x_history,y_history,delta_y,n_grid_cells,x_section)
+
+def test_history_circles_01():
+
+    data = np.load("mc_ss_2pw22.npz")
+    x_history = data['x_history']
+    y_history = data['y_history']
+
+    n_grid_cells = 2**7
+
+    delta_y = 2./(n_grid_cells)
+
+    x_section = 0.
+
+
+    ci.history_circle_intersection(x_history,y_history,delta_y,n_grid_cells,x_section)
+
+    ci.history_circle_intersection_parallel(x_history,y_history,delta_y,n_grid_cells,x_section)
+
+
+
 
 if __name__ == "__main__":
 
@@ -113,7 +199,10 @@ if __name__ == "__main__":
 
     #test_history_process_00()
 
-    test_history_process_01()
+    #test_history_process_02()
+
+    #test_history_circles_00()
+    test_history_circles_01()
     
 
     

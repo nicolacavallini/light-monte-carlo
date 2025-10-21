@@ -2,18 +2,30 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 
+import pickle
+
 import monte_carlo_tools.c_interface as ci
 
 from pathlib import Path
 
-from scipy.stats import expon
+import tools as tls
+import sys
 
 if __name__ == "__main__":
-    
-    sample_size = 2**20
-    #sample_size = 2**23
 
-    g = .9
+    #ss_exp = 3
+    #ss_exp = 23
+    ss_exp = 22
+    
+    #ss_exp = 20
+     
+    sample_size = 2**ss_exp
+    n_steps = 20
+    #n_steps = 2
+    particles_left_inbox = 1e-3
+    
+
+    scattering_anisotropy = .9
     scattering_coefficient = 10. #[m^-1]
     avg_free_path = 1./scattering_coefficient
 
@@ -24,72 +36,54 @@ if __name__ == "__main__":
     x = -1. * np.ones_like(y)
     theta = np.zeros_like(y)
 
-    x_history = [x.copy()]
-    y_history = [y.copy()]
+    #ci.mote_carlo()
+    x_history, y_history = tls.mote_carlo(x,y,theta,n_steps,avg_free_path,sample_size,scattering_anisotropy,particles_left_inbox)
 
-    n_steps = 160
-
-    for knt in range(n_steps):
-        
-        free_path = expon.rvs(scale=avg_free_path, size=sample_size)
-        #plt.hist(free_path,bins=100,range=(0,5*avg_free_path))
-        #plt.show()
-                 
-        xi = np.random.uniform(size=sample_size)
-        if knt == 0:
-            theta = np.zeros_like(y)
-        else:
-            theta_tilde = 2* np.arctan((1.-g)/(1.+g) * np.tan(np.pi*xi))
-            theta = theta + theta_tilde
-        x = x + free_path * np.cos(theta)
-        y = y + free_path * np.sin(theta)
-
-        x_history.append(x.copy())
-        y_history.append(y.copy())
-
-        c0_x = x > -1.
-        c1_x = x < 1.
-
-        c0_y = y > -1.
-        c1_y = y < 1.
-
-        x_in = np.logical_and(c0_x,c1_x)
-        y_in = np.logical_and(c0_y,c1_y)
-        in_box = np.logical_and(x_in,y_in)
-        print("step# : "+str(knt))
-        print("in_box/sample : "+str(np.sum(in_box)/sample_size))
-        
-        if np.sum(in_box) == 0:
-            break
-
-        
-    
     #for knt, x in enumerate(x_history):
     #    print(x)
 
     x_history = np.array(x_history)
     y_history = np.array(y_history)
 
-    print(x_history.shape)
-    print(y_history.shape)
+    np.savez(Path("mc_ss_2pw"+str(ss_exp)+".npz"),x_history=x_history,y_history=y_history)
 
-    #row_id, col_id = np.where(x_history > 1.)
-    #print(row_id)
-    #print(col_id)
+    """print(x_history.shape)
+    print(y_history.shape)
 
     n_grid_points = 129
     n_grid_cells = n_grid_points - 1
     delta_y = 2./(n_grid_cells)
-    n_exits_per_cell_sec_m1 = ci.history_boundary_intersection(x_history,y_history,delta_y,n_grid_cells,-1.+1e-8)
-    n_exits_per_cell_sec0 = ci.history_boundary_intersection(x_history,y_history,delta_y,n_grid_cells,0.)
-    n_exits_per_cell_sec1 = ci.history_boundary_intersection(x_history,y_history,delta_y,n_grid_cells,1.)
+    sections_list = [-1.+1e-8, -.75, -.5, -.25, 0.]
+    tot_flux_sections = {}
+    for sec in sections_list[:1]:
+        f = ci.history_boundary_intersection(x_history,y_history,delta_y,n_grid_cells,sec)
+        tot_flux_sections[sec] = f"""
 
+    """fname = tls.get_mc_filename(scattering_anisotropy, scattering_coefficient, ss_exp, n_steps, n_grid_points)
+    
+    with open(Path("results",fname+".pkl"), "wb") as f:
+        pickle.dump(tot_flux_sections, f)
+    
+    fig, ax = plt.subplots()
 
-    g_string = '{:0.1f}'.format(g).replace('.','p')
-    sc_string = '{:0.1f}'.format(scattering_coefficient).replace('.','p')
-    fname = "sol_g"+g_string+"_sc"+sc_string+"_montecarlo"+"_n_grid_points"+str(n_grid_points)+".npz"
-    np.savez(Path(fname),n_exits_per_cell_sec0=n_exits_per_cell_sec0,n_exits_per_cell_sec1=n_exits_per_cell_sec1,
-             n_exits_per_cell_sec_m1=n_exits_per_cell_sec_m1)
+    y = np.linspace(-1.,1.,n_grid_points)
+    y = .5*(y[:-1]+y[1:])
+
+    for sec, flux in tot_flux_sections.items():
+
+        ax.plot(y,flux,'-o',label='section at x = '+str(sec))
+
+    ax.grid()
+    ax.legend()
+    plt.show()"""
+    
+
+    #np.savez(Path("results",fname),
+    #         n_exits_per_cell_sec0=n_exits_per_cell_sec0,
+    #         n_exits_per_cell_sec1=n_exits_per_cell_sec1,
+    #         n_exits_per_cell_sec2=n_exits_per_cell_sec2,
+    #         n_exits_per_cell_sec3=n_exits_per_cell_sec3,
+    #         n_exits_per_cell_sec_m1=n_exits_per_cell_sec_m1)
     
     #fig, ax = plt.subplots()
     #rect = patches.Rectangle((-1, -1), 2, 2, linewidth=2, edgecolor='C2', facecolor='none')
@@ -103,14 +97,13 @@ if __name__ == "__main__":
     #ax.bar(np.arange(n_grid_cells),n_exits_per_cell)
     #plt.show()
 
-    y = np.linspace(-1.,1.,n_grid_points)
-    fig, ax = plt.subplots()
-    ax.plot(.5*(y[:-1]+y[1:]),n_exits_per_cell_sec_m1,'-oC0',label='inlet')
-    ax.plot(.5*(y[:-1]+y[1:]),n_exits_per_cell_sec0,'-oC1',label='midsection')
-    ax.plot(.5*(y[:-1]+y[1:]),n_exits_per_cell_sec1,'-oC2',label='outlet')
-    ax.grid()
-    ax.legend()
-    plt.show()
+    #y = np.linspace(-1.,1.,n_grid_points)
+    #fig, ax = plt.subplots()
+    #ax.plot(.5*(y[:-1]+y[1:]),n_exits_per_cell_sec_m1,'-oC0',label='particles through cell')
+    #ax.plot(.5*(y[:-1]+y[1:]),flux_sec_m1,'-xC1',label='flux through cell')
+    #ax.grid()
+    #ax.legend()
+    #plt.show()
 
 
 

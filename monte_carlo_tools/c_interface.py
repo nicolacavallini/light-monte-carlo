@@ -5,6 +5,8 @@ import numpy.ctypeslib as npct
 from monte_carlo_tools.c_code.install_path import c_interface_path
 from monte_carlo_tools.c_code.install_path import lib_name
 
+import time
+
 import os
 
 
@@ -39,16 +41,35 @@ def cos(x):
 
     y = np.reshape(y_,x.shape)
 
-    return y
+    return 
 
-_lib_.c_history_boundary_intersection.restype = None
-_lib_.c_history_boundary_intersection.argtypes = [ctypes.c_int, ctypes.c_int,
-                                               array_1d_double,array_1d_double,
-                                               ctypes.c_double,ctypes.c_int,
-                                               ctypes.c_double,
-                                               array_1d_int]
+_lib_.c_monte_carlo.restype = None
+_lib_.c_monte_carlo.argtypes = None
+#_lib_.c_monte_carlo.argtypes = [array_1d_double,array_1d_double,array_1d_double,#x,y,theta,
+#                                ctypes.c_int,ctypes.c_double,#n_steps,avg_free_path,
+#                                ctypes.c_int,ctypes.c_double,#sample_size,g,particles_left_inbox
+#                                ctypes.c_int,#n_grid_cells
+#                                ctypes.c_double,ctypes.c_double,ctypes.c_double,# x_sec0,x_sec1,x_sec2
+#                                array_1d_double,array_1d_double,array_1d_double]# flux_sec0,flux_sec1,flux_sec2
 
-def history_boundary_intersection(x_history,y_history,delta_y,n_grid_cells,x_section):
+                                
+
+#def mote_carlo(x,y,theta,
+#               n_steps,avg_free_path,
+#               sample_size,g,particles_left_inbox,
+#               n_grid_cells,
+#               x_sec0,x_sec1,x_sec2,
+#               flux_sec0,flux_sec1,flux_sec2):
+def mote_carlo():
+    
+    print("stocazzo")
+    _lib_.c_monte_carlo()
+    return None
+    
+
+"""def history_boundary_intersection(x_history,y_history,delta_y,n_grid_cells,x_section):
+
+    start = time.time()
 
     x_history_ = x_history.flatten().astype(np.float64)
     y_history_ = y_history.flatten().astype(np.float64)
@@ -66,7 +87,129 @@ def history_boundary_intersection(x_history,y_history,delta_y,n_grid_cells,x_sec
                                           x_section,
                                            n_exits_per_cell)
     
-    #print(n_exits_per_cell)
+    end = time.time()
+
+    print(f"history, grid intersection time: {end - start:.4f} seconds")
+
+    return n_exits_per_cell"""
+
+
+
+_lib_.c_history_circle_intersection.restype = None
+_lib_.c_history_circle_intersection.argtypes = [ctypes.c_int, ctypes.c_int,
+                                               array_1d_double,array_1d_double,
+                                               ctypes.c_double,ctypes.c_int,
+                                               ctypes.c_double,
+                                               array_1d_int]
+
+def history_circle_intersection(x_history,y_history,delta_y,n_grid_cells,x_section):
+    start = time.time()
+
+    #print(x_history.shape)
+    #print(y_history.shape)
+
+    
+    x_history_ = x_history.ravel()#.flatten()#.astype(np.float64)
+    y_history_ = y_history.ravel()#.flatten()#.astype(np.float64)
+
+    #print(x_history_.shape)
+    #print(y_history_.shape)
+    
+    n_steps = np.int32(x_history.shape[0])
+    n_particles = np.int32(x_history.shape[1])
+    delta_y_ = np.float64(delta_y)
+    n_grid_cells_ = np.int32(n_grid_cells)
+    
+    n_exits_per_cell = np.zeros((n_grid_cells),dtype=np.int32)
+
+    _lib_.c_history_circle_intersection(n_steps,n_particles,
+                                          x_history_,y_history_,
+                                          delta_y_,n_grid_cells_,
+                                          x_section,
+                                          n_exits_per_cell)
+
+    end = time.time()
+
+    print(f"python timing: {end - start:.6f} seconds")
+
+    return None
+
+
+_lib_.c_history_circle_intersection_parallel.restype = None
+_lib_.c_history_circle_intersection_parallel.argtypes = [ctypes.c_int, ctypes.c_int,
+                                               array_1d_double,array_1d_double,
+                                               ctypes.c_double,ctypes.c_int,
+                                               ctypes.c_double,
+                                               array_1d_int]
+
+
+def history_circle_intersection_parallel(x_history,y_history,delta_y,n_grid_cells,x_section):
+    start = time.time()
+
+    #print(x_history.shape)
+    #print(y_history.shape)
+
+    
+    x_history_ = x_history.ravel()#.flatten()#.astype(np.float64)
+    y_history_ = y_history.ravel()#.flatten()#.astype(np.float64)
+
+    #print(x_history_.shape)
+    #print(y_history_.shape)
+    
+    n_steps = np.int32(x_history.shape[0])
+    n_particles = np.int32(x_history.shape[1])
+    delta_y_ = np.float64(delta_y)
+    n_grid_cells_ = np.int32(n_grid_cells)
+    
+    n_exits_per_cell = np.zeros((n_grid_cells),dtype=np.int32)
+
+    _lib_.c_history_circle_intersection_parallel(n_steps,n_particles,
+                                          x_history_,y_history_,
+                                          delta_y_,n_grid_cells_,
+                                          x_section,
+                                          n_exits_per_cell)
+
+    end = time.time()
+
+    print(f"parallel python timing: {end - start:.6f} seconds")
+
+    return None
+
+
+
+_lib_.c_history_boundary_intersection.restype = None
+_lib_.c_history_boundary_intersection.argtypes = [ctypes.c_int, ctypes.c_int,
+                                               array_1d_double,array_1d_double,
+                                               ctypes.c_double,ctypes.c_int,
+                                               ctypes.c_double,
+                                               array_1d_int]
+
+def history_boundary_intersection(x_history,y_history,delta_y,n_grid_cells,x_section):
+
+    start = time.time()
+
+    x_history_ = x_history.flatten()#.astype(np.float64)
+    y_history_ = y_history.flatten()#.astype(np.float64)
+
+    n_steps = np.int32(x_history.shape[0])
+    n_particles = np.int32(x_history.shape[1])
+    delta_y_ = np.float64(delta_y)
+    n_grid_cells_ = np.int32(n_grid_cells)
+
+    n_exits_per_cell = np.zeros((n_grid_cells),dtype=np.int32)
+
+    s0 = time.time()
+    print(f">>>> {s0 - start:.4f} seconds")
+
+
+    _lib_.c_history_boundary_intersection(n_steps,n_particles,
+                                          x_history_,y_history_,
+                                          delta_y_,n_grid_cells_,
+                                          x_section,
+                                          n_exits_per_cell)
+    
+    end = time.time()
+    print(f"history, grid intersection time: {end - start:.4f} seconds")
 
     return n_exits_per_cell
 
