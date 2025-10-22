@@ -15,18 +15,18 @@ if __name__ == "__main__":
 
     #ss_exp = 3
     #ss_exp = 23
-    ss_exp = 22
+    ss_exp = 20
     
     #ss_exp = 20
      
     sample_size = 2**ss_exp
-    n_steps = 20
+    n_steps = 300
     #n_steps = 2
     particles_left_inbox = 1e-3
     
 
     scattering_anisotropy = .9
-    scattering_coefficient = 10. #[m^-1]
+    scattering_coefficient = 5. #[m^-1]
     avg_free_path = 1./scattering_coefficient
 
     print("scattering_coefficient = "+str(scattering_coefficient))
@@ -45,21 +45,22 @@ if __name__ == "__main__":
     x_history = np.array(x_history)
     y_history = np.array(y_history)
 
-    np.savez(Path("mc_ss_2pw"+str(ss_exp)+".npz"),x_history=x_history,y_history=y_history)
+    #np.savez(Path("mc_ss_2pw"+str(ss_exp)+".npz"),x_history=x_history,y_history=y_history)
 
-    """print(x_history.shape)
+    print(x_history.shape)
     print(y_history.shape)
 
     n_grid_points = 129
     n_grid_cells = n_grid_points - 1
     delta_y = 2./(n_grid_cells)
-    sections_list = [-1.+1e-8, -.75, -.5, -.25, 0.]
+    sections_list = [-.75, -.5,0.,.5,.75]
+    #sections_list = [-1.+1e-8,  1.-1e-8]
     tot_flux_sections = {}
-    for sec in sections_list[:1]:
-        f = ci.history_boundary_intersection(x_history,y_history,delta_y,n_grid_cells,sec)
-        tot_flux_sections[sec] = f"""
+    for sec in sections_list:
+        f = ci.segment_hit_circle(x_history,y_history,delta_y,n_grid_points,sec)
+        tot_flux_sections[sec] = f
 
-    """fname = tls.get_mc_filename(scattering_anisotropy, scattering_coefficient, ss_exp, n_steps, n_grid_points)
+    fname = tls.get_mc_filename(scattering_anisotropy, scattering_coefficient, ss_exp, n_steps, n_grid_points)
     
     with open(Path("results",fname+".pkl"), "wb") as f:
         pickle.dump(tot_flux_sections, f)
@@ -67,7 +68,7 @@ if __name__ == "__main__":
     fig, ax = plt.subplots()
 
     y = np.linspace(-1.,1.,n_grid_points)
-    y = .5*(y[:-1]+y[1:])
+    
 
     for sec, flux in tot_flux_sections.items():
 
@@ -75,7 +76,7 @@ if __name__ == "__main__":
 
     ax.grid()
     ax.legend()
-    plt.show()"""
+    plt.show()
     
 
     #np.savez(Path("results",fname),

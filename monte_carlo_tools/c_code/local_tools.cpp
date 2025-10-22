@@ -46,116 +46,120 @@ std::vector<double> linspace(double start, double stop, size_t num)
     return result;
 }
 
-constexpr size_t NUM_THREADS = 8;
+const int dim = 2;
 
-struct ThreadArg {
-  int start;
-  int end;
-  int h_step;
-  int n_particles;
-  double* x_h_p;
-  double* y_h_p;
-  //double x0;
-  //double y0;
-  //double x1;
-  //double y1;
-  double* length;
-  //  u128* out;  // where to store this thread's partial
-};
-
-
-void* add_segment(void* arg_ptr) {
-    ThreadArg* a = static_cast<ThreadArg*>(arg_ptr);
-    double local = 0;
-    for (int i = a->start; i < a->end; ++i) 
+template <typename T, std::size_t N>
+void print_array(const std::array<T, N>& arr)
+{
+    std::cout << "[ ";
+    for (std::size_t i = 0; i < N; ++i)
     {
-
-        int coord_id = a->h_step*a->n_particles+i;
-        int coord_id_1 = (a->h_step+1)*a->n_particles+i;
-
-
-        double x0 = a->x_h_p[i];
-        double y0 = a->y_h_p[i];
-
-        double x1 = a->x_h_p[i+1];
-        double y1 = a->y_h_p[i+1];
-
-
-        local += (x1-x0)*(x1-x0)+(y1-y0)*(y1-y0);
+        std::cout << arr[i];
+        if (i < N - 1)
+            std::cout << ", ";
     }
-    *(a->length) = local;
-    return nullptr;
+    std::cout << " ]" << std::endl;
+}
+
+template <typename T, std::size_t N>
+std::array<T, N> minus(const std::array<T, N>& arr0,
+                       const std::array<T, N>& arr1)
+{
+    std::array<T, N> arr2 = {{0,0}};
+    for (std::size_t i = 0; i < N; ++i)
+    {
+        arr2[i] = arr0[i] -arr1[i];
+    }
+
+    return arr2;
+}
+
+template <typename T, std::size_t N>
+double dot(const std::array<T, N>& arr0,
+           const std::array<T, N>& arr1)
+{
+    double out = 0;
+    for (std::size_t i = 0; i < N; ++i)
+    {
+        out += arr0[i]*arr1[i];
+    }
+
+    return out;
 }
 
 
-extern "C" void c_history_circle_intersection_parallel(int n_steps, int n_particles, 
-                                              double * x_h_p, double * y_h_p,
-                                              double delta_y, int n_circles, double x_section, int * n_exits_per_cell_p)
+bool ray_collide_circle(const std::array<double, dim> &E,
+                        const std::array<double, dim> &L,
+                        const std::array<double, dim> &C,
+                        const double r)
 {
 
-  auto t0 = std::chrono::high_resolution_clock::now();
+    //std::cout << "r = " << r << std::endl;
+    //print_array(E);
+    //print_array(L);
 
-  auto y_centers = linspace(-1,1,n_circles);
+    auto d = minus(L,E);
+    auto f = minus(E,C);
 
-  double avg(0.);
+    double a = dot(d,d) ;
+    double b = 2*dot(f, d ) ;
+    double c = dot(f, f ) - r*r ;
 
-  for (int c = 0; c < n_circles; ++c)
-  {
-    std::vector<double> length_list(n_particles,0.);
-
-    std::vector<pthread_t> threads(NUM_THREADS);
-    std::vector<ThreadArg> args(NUM_THREADS);
-    std::vector<double>    partials(NUM_THREADS, 0);
-
-    int base = n_particles / NUM_THREADS;
-    int rem  = n_particles % NUM_THREADS;
-    
-    
-    for (int s = 0; s < n_steps-1; ++s)
+    double discriminant = b*b-4*a*c;
+    if( discriminant < 0 )
     {
-      //for (int p= 0; p < n_particles; ++p)
-
-      for (size_t t = 0; t < NUM_THREADS; ++t)
-      {
-
-        int cur  = 0;
-
-        int chunk = base + (t < rem ? 1 : 0); // spread remainder
-        args[t] = ThreadArg{cur, cur + chunk, s,n_particles, x_h_p, y_h_p,  &partials[t]};
-        cur += chunk;
-
-        pthread_create(&threads[t], nullptr, &add_segment, &args[t]);
-      }
-
-      for (size_t t = 0; t < NUM_THREADS; ++t) 
-      {
-        pthread_join(threads[t], nullptr);
-      }      
-        
-
+      //std::cout << "// no intersection" << std::endl;
+      return false;
     }
+    else
+    {
+      // ray didn't totally miss sphere,
+      // so there is a solution to
+      // the equation.
 
-    //if (c == n_circles-1)
-    //{
-    //  double sum = std::accumulate(length_list.begin(), length_list.end(), 0.0);
-    //  avg = sum / length_list.size();
-    //}
-  }
-
-  auto t1 = std::chrono::high_resolution_clock::now();
-
-    
-  std::chrono::duration<double> elapsed = t1 - t0;
-
-  std::cout << "parallel average = " << avg << std::endl;
-
-  std::cout << "parallel c ++ timing: " << elapsed.count() << " seconds\n";
-
+      discriminant = sqrt( discriminant );
+      // either solution may be on or off the ray so need to test both
+      // t1 is always the smaller value, because BOTH discriminant and
+      // a are nonnegative.
+      
+      double t1 = (-b - discriminant)/(2*a);
+      double t2 = (-b + discriminant)/(2*a);
+      // 3x HIT cases:
+      //          -o->             --|-->  |            |  --|->
+      // Impale(t1 hit,t2 hit), Poke(t1 hit,t2>1), ExitWound(t1<0, t2 hit),
+      //
+      // 3x MISS cases:
+      //       ->  o                     o ->              | -> |
+      // FallShort (t1>1,t2>1), Past (t1<0,t2<0), CompletelyInside(t1<0, t2>1)
+      
+      if( t1 >= 0 && t1 <= 1 )
+      {
+          // t1 is the intersection, and it's closer than t2
+          // (since t1 uses -b - discriminant)
+          // Impale, Poke
+          return true ;
+      }
+      // here t1 didn't intersect so we are either started
+      // inside the sphere or completely past it
+      if( t2 >= 0 && t2 <= 1 )
+      {
+          // ExitWound 
+          return false ;// IN GENERAL THIS SHOULD BE TRUE, 
+                        // I HAVE ALREADY COUNTED THE PARTICLE 
+                        // ENTERING
+      }
+      // no intn:
+      // FallShort, Past, CompletelyInside
+      return false ;
+    }
+    //return false;
 }
 
-extern "C" void c_history_circle_intersection(int n_steps, int n_particles, 
+
+extern "C" void c_segment_hit_circle(int n_steps, int n_particles, 
                                               double * x_h_p, double * y_h_p,
-                                              double delta_y, int n_circles, double x_section, int * n_exits_per_cell_p)
+                                              double delta_y, int n_circles, double x_section, 
+                                              int * n_exits_per_cell_p)
 {
 
   
@@ -164,46 +168,37 @@ extern "C" void c_history_circle_intersection(int n_steps, int n_particles,
 
   auto y_centers = linspace(-1,1,n_circles);
 
-  double avg(0.);
-
   for (int c = 0; c < n_circles; ++c)
   {
-    std::vector<double> length_list(n_particles,0.);
 
+    std::array<double,dim> C = {{x_section,y_centers[c]}};
 
     for (int s = 0; s < n_steps-1; ++s)
     {
       for (int p= 0; p < n_particles; ++p)
-    //for (int s = 2; s < 3; ++s)
-    //{
-    //  for (int p = 1; p < 2; ++p)
-      {
+      { 
         int coord_id = s*n_particles+p;
         int coord_id_1 = (s+1)*n_particles+p;
 
         double x0 = x_h_p[coord_id];
         double y0 = y_h_p[coord_id];
-
         double x1 = x_h_p[coord_id_1];
         double y1 = y_h_p[coord_id_1];
-
-        length_list[p] = length_list[p] + std::sqrt((x1-x0)*(x1-x0)+(y1-x0)*(y1-x0));
+          
+        std::array<double,dim> L = {{x1,y1}};
+        std::array<double,dim> E = {{x0,y0}};
+        double r = delta_y/2.;
+        auto hit = ray_collide_circle(E,L,C,r);
+        if (hit)
+        {
+          n_exits_per_cell_p[c] = n_exits_per_cell_p[c] + 1;
+        }
       }
-    }
-
-    if (c == n_circles-1)
-    {
-      double sum = std::accumulate(length_list.begin(), length_list.end(), 0.0);
-      avg = sum / length_list.size();
     }
   }
 
-  auto t1 = std::chrono::high_resolution_clock::now();
-
-    
+  auto t1 = std::chrono::high_resolution_clock::now();    
   std::chrono::duration<double> elapsed = t1 - t0;
-
-  std::cout << "average = " << avg << std::endl;
 
   std::cout << "c ++ timing: " << elapsed.count() << " seconds\n";
 

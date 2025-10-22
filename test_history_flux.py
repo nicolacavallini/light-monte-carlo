@@ -173,22 +173,42 @@ def test_history_circles_00():
 
     ci.history_circle_intersection(x_history,y_history,delta_y,n_grid_cells,x_section)
 
+
 def test_history_circles_01():
 
-    data = np.load("mc_ss_2pw22.npz")
-    x_history = data['x_history']
-    y_history = data['y_history']
+    
+    x_history = np.array([[0,0,0,0,0,0],[1,1,1,1,1,1]],dtype=np.float64)
 
-    n_grid_cells = 2**7
+    y_history = np.array([[.8,.85,.1,.15,-.1,.15],[.8,.85,.1,.15,-.1,.15]],dtype=np.float64)
 
-    delta_y = 2./(n_grid_cells)
+    n_dofs = 2**2+1
 
-    x_section = 0.
+    delta_y = 2./(n_dofs)
+
+    x_section = 0.5
 
 
-    ci.history_circle_intersection(x_history,y_history,delta_y,n_grid_cells,x_section)
+    flux_per_circle = ci.segment_hit_circle(x_history,y_history,delta_y,n_dofs,x_section)
 
-    ci.history_circle_intersection_parallel(x_history,y_history,delta_y,n_grid_cells,x_section)
+    print(flux_per_circle)
+
+
+#def test_history_circles_01():
+#
+#    data = np.load("mc_ss_2pw22.npz")
+#    x_history = data['x_history']
+#    y_history = data['y_history']
+#
+#    n_grid_cells = 2**7
+#
+#    delta_y = 2./(n_grid_cells)
+#
+#    x_section = 0.
+#
+#
+#    ci.segment_hit_circle(x_history,y_history,delta_y,n_grid_cells,x_section)
+
+    
 
 
 

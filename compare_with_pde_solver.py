@@ -14,7 +14,7 @@ import pickle
 def read_pde_data():
 
     n_dofs_ = 129
-    n_dofs_rot_ = 128
+    n_dofs_rot_ = 256
 
     theta = 2*np.pi * np.linspace(0,1,n_dofs_rot_,endpoint=False)
 
@@ -70,7 +70,7 @@ def read_motecarlo():
 if __name__ == "__main__":
 
     g_scattering_coefficient = .9
-    scattering_coefficient = 10. #[m^-1]
+    scattering_coefficient = 5. #[m^-1]
     #
 
     #scale_factor = 1./2**19
@@ -91,20 +91,30 @@ if __name__ == "__main__":
         sec_id = int(sec//delta_x+(x.shape[0]-1)//2)
         pde_sections[sec] = np.sum(u,axis=0)[:,sec_id]
     
-    y_mc = .5*(y_pde[:-1]+y_pde[1:])
+    y_mc = y_pde
 
-    fig, ax = plt.subplots(1,2)
+    fig, ax = plt.subplots(1,5,figsize=(25,5))
 
     #fig, ax = plt.subplots(1,len(flux_per_section),figsize=(6*len(flux_per_section),6))
     _ = list(flux_per_section.keys())
-    for knt, sec in enumerate([_[0],_[3]]):
+    for knt, sec in enumerate(_):#enumerate([_[0],_[3]]):
         ax[knt].plot(y_pde,pde_sections[sec],'-oC0',label='PDE')
         ax[knt].plot(y_mc,flux_per_section[sec]*scale_factor,'-xC1',label='MC particles')
         ax[knt].grid()
         ax[knt].legend()
         ax[knt].set_title('Section at x = '+str(sec))
+    
+
+    g_string = '{:0.1f}'.format(g_scattering_coefficient).replace('.','p')
+    sc_string = '{:0.1f}'.format(scattering_coefficient).replace('.','p')
+
+    figname = "pde_vs_mc_scarreing_coeff"+sc_string+"_anisotropy"+g_string
+
+    plt.savefig(Path("pics",figname+'.png'), bbox_inches='tight',dpi=300)
         
     plt.show()
+
+
 
 
     
