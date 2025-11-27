@@ -95,14 +95,14 @@ def mote_carlo():
 
 
 
-_lib_.c_history_circle_intersection.restype = None
-_lib_.c_history_circle_intersection.argtypes = [ctypes.c_int, ctypes.c_int,
+_lib_.c_segment_hit_circle.restype = None
+_lib_.c_segment_hit_circle.argtypes = [ctypes.c_int, ctypes.c_int,
                                                array_1d_double,array_1d_double,
                                                ctypes.c_double,ctypes.c_int,
                                                ctypes.c_double,
                                                array_1d_int]
 
-def history_circle_intersection(x_history,y_history,delta_y,n_grid_cells,x_section):
+def segment_hit_circle(x_history,y_history,delta_y,n_dofs,x_section):
     start = time.time()
 
     #print(x_history.shape)
@@ -118,11 +118,11 @@ def history_circle_intersection(x_history,y_history,delta_y,n_grid_cells,x_secti
     n_steps = np.int32(x_history.shape[0])
     n_particles = np.int32(x_history.shape[1])
     delta_y_ = np.float64(delta_y)
-    n_grid_cells_ = np.int32(n_grid_cells)
+    n_grid_cells_ = np.int32(n_dofs)
     
-    n_exits_per_cell = np.zeros((n_grid_cells),dtype=np.int32)
+    n_exits_per_cell = np.zeros((n_dofs),dtype=np.int32)
 
-    _lib_.c_history_circle_intersection(n_steps,n_particles,
+    _lib_.c_segment_hit_circle(n_steps,n_particles,
                                           x_history_,y_history_,
                                           delta_y_,n_grid_cells_,
                                           x_section,
@@ -132,48 +132,48 @@ def history_circle_intersection(x_history,y_history,delta_y,n_grid_cells,x_secti
 
     print(f"python timing: {end - start:.6f} seconds")
 
-    return None
+    return n_exits_per_cell
 
 
-_lib_.c_history_circle_intersection_parallel.restype = None
-_lib_.c_history_circle_intersection_parallel.argtypes = [ctypes.c_int, ctypes.c_int,
-                                               array_1d_double,array_1d_double,
-                                               ctypes.c_double,ctypes.c_int,
-                                               ctypes.c_double,
-                                               array_1d_int]
-
-
-def history_circle_intersection_parallel(x_history,y_history,delta_y,n_grid_cells,x_section):
-    start = time.time()
-
-    #print(x_history.shape)
-    #print(y_history.shape)
-
-    
-    x_history_ = x_history.ravel()#.flatten()#.astype(np.float64)
-    y_history_ = y_history.ravel()#.flatten()#.astype(np.float64)
-
-    #print(x_history_.shape)
-    #print(y_history_.shape)
-    
-    n_steps = np.int32(x_history.shape[0])
-    n_particles = np.int32(x_history.shape[1])
-    delta_y_ = np.float64(delta_y)
-    n_grid_cells_ = np.int32(n_grid_cells)
-    
-    n_exits_per_cell = np.zeros((n_grid_cells),dtype=np.int32)
-
-    _lib_.c_history_circle_intersection_parallel(n_steps,n_particles,
-                                          x_history_,y_history_,
-                                          delta_y_,n_grid_cells_,
-                                          x_section,
-                                          n_exits_per_cell)
-
-    end = time.time()
-
-    print(f"parallel python timing: {end - start:.6f} seconds")
-
-    return None
+#_lib_.c_history_circle_intersection_parallel.restype = None
+#_lib_.c_history_circle_intersection_parallel.argtypes = [ctypes.c_int, ctypes.c_int,
+#                                               array_1d_double,array_1d_double,
+#                                               ctypes.c_double,ctypes.c_int,
+#                                               ctypes.c_double,
+#                                               array_1d_int]
+#
+#
+#def history_circle_intersection_parallel(x_history,y_history,delta_y,n_grid_cells,x_section):
+#    start = time.time()
+#
+#    #print(x_history.shape)
+#    #print(y_history.shape)
+#
+#    
+#    x_history_ = x_history.ravel()#.flatten()#.astype(np.float64)
+#    y_history_ = y_history.ravel()#.flatten()#.astype(np.float64)
+#
+#    #print(x_history_.shape)
+#    #print(y_history_.shape)
+#    
+#    n_steps = np.int32(x_history.shape[0])
+#    n_particles = np.int32(x_history.shape[1])
+#    delta_y_ = np.float64(delta_y)
+#    n_grid_cells_ = np.int32(n_grid_cells)
+#    
+#    n_exits_per_cell = np.zeros((n_grid_cells),dtype=np.int32)
+#
+#    _lib_.c_history_circle_intersection_parallel(n_steps,n_particles,
+#                                          x_history_,y_history_,
+#                                          delta_y_,n_grid_cells_,
+#                                          x_section,
+#                                          n_exits_per_cell)
+#
+#    end = time.time()
+#
+#    print(f"parallel python timing: {end - start:.6f} seconds")
+#
+#    return None
 
 
 

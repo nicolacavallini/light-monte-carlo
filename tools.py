@@ -1,6 +1,30 @@
 import numpy as np
 from scipy.stats import expon
 
+from pathlib import Path
+
+import torchtt as tntt
+import torch as tn
+
+
+def get_pde_filename(g_,sc_,n_dofs_,n_dofs_rot_):
+    g_string = '{:0.1f}'.format(g_).replace('.','p')
+    sc_string = '{:0.1f}'.format(sc_).replace('.','p')
+    return "sol_g"+g_string+"_sc"+sc_string+"_n"+str(n_dofs_)+"_nr"+str(n_dofs_rot_)+".npz"
+
+
+
+def read_solution_tt(g_,sc_,n_dofs_,n_dofs_rot_):
+
+    fname = get_pde_filename(g_,sc_,n_dofs_,n_dofs_rot_)
+
+    data = np.load(Path("results",fname), allow_pickle=True)
+
+    sol_cores = data["sol_cores"]
+
+    sol_tt = tntt.TT([tn.Tensor(tn.tensor(sc, dtype=tn.float64)) for sc in sol_cores])
+
+    return sol_tt, data['relative_residual']
 
 def get_mc_filename(g, scattering_coefficient, ss_exp, n_steps, n_grid_points):
     g_string = '{:0.1f}'.format(g).replace('.','p')
